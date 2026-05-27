@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Econ Arena: Complete Master Edition</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background-color: #1e1e1e;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 700px;
+            padding: 30px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        h1 {
+            color: #00adb5;
+            margin-top: 0;
+            font-size: 1.8rem;
+            letter-spacing: 1px;
+        }
+        .score-board {
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: #eeeeee;
+            display: flex;
+            justify-content: space-between;
+            background: #252525;
+            padding: 10px 15px;
+            border-radius: 6px;
+        }
+        .card {
+            background-color: #252525;
+            border: 2px solid #333;
+            border-radius: 8px;
+            min-height: 250px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 25px;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s;
+            box-sizing: border-box;
+        }
+        .card:hover {
+            transform: scale(1.01);
+            border-color: #00adb5;
+        }
+        .chapter-tag {
+            font-size: 0.85rem;
+            color: #00adb5;
+            text-transform: uppercase;
+            font-weight: bold;
+            margin-bottom: 10px;
+            background: rgba(0, 173, 181, 0.1);
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+        .question {
+            font-size: 1.3rem;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+        .answer {
+            font-size: 1.15rem;
+            color: #eeeeee;
+            display: none;
+            margin-top: 20px;
+            line-height: 1.6;
+            text-align: left;
+            width: 100%;
+            border-top: 1px solid #444;
+            padding-top: 15px;
+        }
+        .answer b {
+            color: #00adb5;
+        }
+        .hint {
+            font-size: 0.9rem;
+            color: #777;
+            margin-top: 20px;
+        }
+        .btn-group {
+            display: none;
+            justify-content: space-around;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        button {
+            background-color: #393e46;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            flex: 1;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: #4f5b66;
+        }
+        button.correct { background-color: #2e7d32; }
+        button.correct:hover { background-color: #1b5e20; }
+        button.partial { background-color: #f57c00; }
+        button.partial:hover { background-color: #e65100; }
+        button.wrong { background-color: #c62828; }
+        button.wrong:hover { background-color: #b71c1c; }
+        
+        #reveal-btn {
+            display: block;
+            width: 100%;
+            background-color: #00adb5;
+            color: #eeeeee;
+            font-weight: bold;
+            padding: 14px;
+            font-size: 1.1rem;
+        }
+        #reveal-btn:hover {
+            background-color: #008c9e;
+        }
+        .progress {
+            margin-top: 15px;
+            color: #888;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>⚔️ ECON ARENA: MASTER EDITION</h1>
+    
+    <div class="score-board">
+        <div>Score: <span id="score">0</span> pts</div>
+        <div>Accuracy: <span id="accuracy">100</span>%</div>
+    </div>
+    
+    <div class="card" id="flashcard" onclick="revealAnswer()">
+        <div class="chapter-tag" id="ch-tag">Loading...</div>
+        <div class="question" id="q-text">Loading question...</div>
+        <div class="answer" id="a-text">Loading answer...</div>
+        <div class="hint" id="hint-text">Click card or press "Reveal Answer" to check your mental keywords</div>
+    </div>
+
+    <button id="reveal-btn" onclick="revealAnswer()">REVEAL ANSWER</button>
+
+    <div class="btn-group" id="score-btns">
+        <button class="correct" onclick="addScore(10)">Perfect (+10)</button>
+        <button class="partial" onclick="addScore(5)">Close (+5)</button>
+        <button class="wrong" onclick="addScore(0)">Blank (0)</button>
+    </div>
+
+    <div class="progress">Card <span id="current-card">1</span> of <span id="total-cards">...</span></div>
+</div>
+
+<script>
+    // EVERY SINGLE WORD, CHAPTER, AND FORMATTING REQUIREMENT FROM THE PDF NOTES
+    const flashcards = [
+        {
+            ch: "Exam Structure Blueprint",
+            q: "What are the structural criteria for scoring full marks across 2, 4, 6, 9, and 12-mark questions?",
+            a: "• <b>2 marks:</b> Define / state / identify. Give immediate definition with specific Keywords.<br>• <b>4 marks:</b> Explain depending on the question. 2 knowledge points + 2 analysis OR 1 knowledge point with continuous reasoning.<br>• <b>6 mark:</b> Analyse. Full chain of reasoning. 2 Knowledge points + 4 analysis OR 3 knowledge points + analysis.<br>• <b>9 mark:</b> Two-sided argument + conclusion. Balanced arguments + fully supported conclusion.<br>• <b>12 mark:</b> Define key terms + two-sided argument + conclusion.<br><i>Note: Usually take all points from case study and can add some from your own knowledge for examples.</i>"
+        },
+        {
+            ch: "Chapter 1: The Nature of the Economic Problem",
+            q: "Define Resources, The Economic Problem, and Scarcity.",
+            a: "• <b>Resources:</b> Factors used to produce goods and services.<br>• <b>The Economic Problem:</b> Unlimited wants exceeding finite resources.<br>• <b>Scarcity:</b> A situation where there is not enough to satisfy everyone's wants."
+        },
+        {
+            ch: "Chapter 1: The Nature of the Economic Problem",
+            q: "What is the core distinction between an Economic Good and a Free Good?",
+            a: "• <b>Economic good:</b> A product which requires resources to produce it and therefore has an opportunity cost.<br>• <b>Free good:</b> A product which does not require any resources to make it and so does not have an opportunity cost."
+        },
+        {
+            ch: "Chapter 2: Factors of Production",
+            q: "Define the 4 Factors of Production (C.E.L.L.) and the definition of Consumer Goods.",
+            a: "• <b>Factors of production:</b> The economic resources of land, labour, capital and enterprise.<br>• <b>Land:</b> Gifts of nature available for production.<br>• <b>Labour:</b> Human effort used in producing goods and services.<br>• <b>Capital / Capital goods:</b> Human-made goods used in production.<br>• <b>Enterprise:</b> Risk bearing and key decision making in a business.<br>• <b>Consumer goods:</b> Goods and services purchased by households for their own satisfaction."
+        },
+        {
+            ch: "Chapter 2: Factors of Production",
+            q: "What do Mobility of Labour, Capital, and Enterprise mean? Distinguish between Occupationally Mobile and Geographically Immobile.",
+            a: "• <b>Mobility of labour/capital/enterprise:</b> The ability to change where the factor works/is used or in which occupation.<br>• <b>Occupationally mobile:</b> Capable of changing use.<br>• <b>Geographically immobile:</b> Incapable of moving from one location to another location."
+        },
+        {
+            ch: "Chapter 2: Factors of Production",
+            q: "Define Entrepreneur, Labour Force, Productivity, and Labour Productivity.",
+            a: "• <b>Entrepreneur:</b> A person who bears the risks and makes the key decisions in a business.<br>• <b>Labour forces:</b> People in work and those actively seeking work.<br>• <b>Productivity:</b> The output per factor of production in an hour.<br>• <b>Labour productivity:</b> Output per worker hour.<br>• <b>Output:</b> Goods and services produced by the factors of production."
+        },
+        {
+            ch: "Chapter 2: Factors of Production",
+            q: "Explain Investment, Gross Investment, Depreciation, Net Investment, and Negative Net Investment.",
+            a: "• <b>Investment:</b> Spending on capital goods.<br>• <b>Gross investment:</b> Total spending on capital goods.<br>• <b>Depreciation (capital consumption):</b> The value of capital goods that have worn out or become obsolete.<br>• <b>Net investment:</b> Gross investment minus depreciation.<br>• <b>Negative net investment:</b> A reduction in the number of capital goods caused by some obsolete and worn out capital goods not being replaced."
+        },
+        {
+            ch: "Chapter 3: Opportunity Cost",
+            q: "What is the exact definition of Opportunity Cost?",
+            a: "• <b>Opportunity cost:</b> The next best alternative foregone while making a choice."
+        },
+        {
+            ch: "Chapter 4: Production Possibility Curve (PPC)",
+            q: "Define a Production Possibility Curve (PPC). What do points On, Inside, and Outside the curve represent?",
+            a: "• <b>Production possibility curve:</b> A curve that shows the maximum output of two types of products and combination of those products that can be produced with existing resources.<br>• <b>Points on the curve (e.g., X and Y):</b> Attainable. A company can move between these by relocating resources between the two goods.<br>• <b>Points inside/below the curve (e.g., Z):</b> Inefficient, because the economy is producing less than what it can.<br>• <b>Points outside/above the curve (e.g., W):</b> Unattainable, because it is beyond the scope of the economy's existing resources (trying to produce more than they can)."
+        },
+        {
+            ch: "Chapter 5: Microeconomics and Macroeconomics",
+            q: "Define and give examples for Microeconomics and Macroeconomics.",
+            a: "• <b>Microeconomics:</b> The study of individual markets. (e.g., Studying the effect of price change on the demand for a good).<br>• <b>Macroeconomics:</b> The study of an entire economy, as a whole. (e.g., Studying the total size of an economy or the unemployment rate)."
+        },
+        {
+            ch: "Chapter 5: Microeconomics and Macroeconomics",
+            q: "Define Market, Economic Agents, and Private Sector.",
+            a: "• <b>Market:</b> An arrangement which brings buyers into contact with sellers.<br>• <b>Economic agents:</b> Those who undertake economic activities and make economic decisions.<br>• <b>Private sector:</b> Firms owned by shareholders and individuals."
+        },
+        {
+            ch: "Chapter 6: The Role of Markets in Allocating Resources",
+            q: "Define Economic System. Distinguish between Planned, Market, and Mixed Economic Systems.",
+            a: "• <b>Economic system:</b> The institutions, organisations and mechanisms that influence economic behaviour and determine how resources are allocated.<br>• <b>Planned economic system:</b> An economic system where the government makes the crucial decisions, land and capital are state-owned and resources are allocated by directives (state instructions given to state-owned enterprises).<br>• <b>Market economic system:</b> An economic system where consumers determine what is produced, resources are allocated by the price mechanism and land and capital are privately owned.<br>• <b>Mixed economic system:</b> An economy in which both the private and public sectors play an important role."
+        },
+        {
+            ch: "Chapter 6: The Role of Markets in Allocating Resources",
+            q: "Define Price Mechanism, Capital-intensive, Labour-intensive, Demand, Supply, Market Equilibrium, and Market Disequilibrium.",
+            a: "• <b>Price mechanism:</b> The way the decisions made by households and firms interact to decide the allocation of resources.<br>• <b>Capital-intensive:</b> The use of a high proportion of capital relative to labour.<br>• <b>Labour-intensive:</b> The use of a high proportion of labour relative to capital.<br>• <b>Demand:</b> The willingness and ability to buy a product.<br>• <b>Supply:</b> The willingness and ability to sell a product.<br>• <b>Market equilibrium:</b> A situation where demand and supply are equal at the current price.<br>• <b>Market disequilibrium:</b> A situation where demand and supply are not equal at the current price."
+        },
+        {
+            ch: "Chapter 7: Demand",
+            q: "Define Aggregation, Market Demand, Extension in Demand, and Contraction in Demand.",
+            a: "• <b>Aggregation:</b> Addition of individual components to arrive at a total amount.<br>• <b>Market demand:</b> Total demand for a product.<br>• <b>Extension in demand:</b> A rise in the quantity demanded caused by a fall in the price of the product itself.<br>• <b>Contraction in demand:</b> A fall in the quantity demanded caused by a rise in the price of the product itself."
+        },
+        {
+            ch: "Chapter 7: Demand",
+            q: "What constitutes a Change in Demand? Distinguish between an Increase, Decrease, Normal Goods, Inferior Goods, Substitutes, and Complements.",
+            a: "• <b>Changes in demand:</b> Shifts in the demand curve.<br>• <b>Increase in demand:</b> A rise in demand at any given price, causing the demand curve to shift to the right.<br>• <b>Decrease in demand:</b> A fall in demand at any given price, causing the demand curve to shift to the left.<br>• <b>Normal goods:</b> A product whose demand increases when income increases and decreases when income falls.<br>• <b>Inferior goods:</b> A product whose demand decreases when income increases and increases when income falls.<br>• <b>Substitute:</b> A product that can be used in place of another.<br>• <b>Complement:</b> A product that is used together with another product."
+        },
+        {
+            ch: "Chapter 7 & Chapter 8: Demographics & Supply basics",
+            q: "Define Ageing Population, Birth Rate, Market Supply, Extension in Supply, and Contraction in Supply.",
+            a: "• <b>Ageing population:</b> An increase in the average age of the population.<br>• <b>Birth Rate:</b> The number of live births per thousand of the population in a year.<br>• <b>Market supply:</b> Total supply of a product.<br>• <b>Extension in supply:</b> A rise in the quantity supplied caused by a rise in the price of the product itself.<br>• <b>Contraction in supply:</b> A fall in the quantity supplied caused by a fall in the price of the product itself."
+        },
+        {
+            ch: "Chapter 8: Supply Conditions",
+            q: "What constitutes a Change in Supply? Define Unit Cost, Improvements in Technology, Direct Taxes, Indirect Taxes, and Subsidy.",
+            a: "• <b>Change in supply:</b> Changes in supply conditions causing shifts in the supply curve (Increase shifts right; Decrease shifts left).<br>• <b>Unit cost:</b> The average cost of production. Found by dividing total cost by output.<br>• <b>Improvements in technology:</b> Advances in the quality of capital goods and methods of production.<br>• <b>Direct taxes:</b> Taxes on the income and wealth of individuals and firms.<br>• <b>Indirect taxes:</b> Taxes on goods and services (Tax = payment to the government).<br>• <b>Subsidy:</b> A payment by a government to encourage the production or consumption of a product."
+        },
+        {
+            ch: "Chapter 9: Price Determination",
+            q: "Define Equilibrium Price, Excess Supply, and Excess Demand.",
+            a: "• <b>Equilibrium price:</b> The price where demand and supply are equal.<br>• <b>Excess supply:</b> The amount by which supply is greater than demand.<br>• <b>Excess demand:</b> The amount by which demand is greater than supply."
+        },
+        {
+            ch: "Chapter 11: Price Elasticity of Demand",
+            q: "Define PED. Outline Elastic, Inelastic, Perfectly Elastic, Perfectly Inelastic, and Unit Elasticity of Demand.",
+            a: "• <b>Price elasticity of demand (PED):</b> A measure of the responsiveness of the quantity demanded to a change in price.<br>• <b>Elastic demand:</b> When quantity demanded changes by a greater percentage than the change in price.<br>• <b>Inelastic demand:</b> When quantity demanded changes by a smaller percentage than the change in price.<br>• <b>Perfectly elastic demand:</b> When a change in price causes a complete change in the quantity demanded.<br>• <b>Perfectly inelastic demand:</b> When a change in price has no effect on the quantity demanded.<br>• <b>Unit elasticity of demand:</b> When a change in price causes an equal change in the quantity demanded, leaving total revenue unchanged."
+        },
+        {
+            ch: "Chapter 12: Price Elasticity of Supply",
+            q: "Define PES. Outline Elastic, Inelastic (Change in Supply), Perfectly Inelastic, Perfectly Elastic, and Unit PES.",
+            a: "• <b>Price elasticity of supply (PES):</b> A measure of the responsiveness of the quantity supplied to a change in price.<br>• <b>Elastic supply:</b> When the quantity supplied changes by a greater percentage than the change in price.<br>• <b>Inelastic supply ('Change in supply'):</b> When the quantity supplied changes by a smaller percentage than the change in price.<br>• <b>Perfectly inelastic supply:</b> When a change in price has no effect on the quantity supplied.<br>• <b>Perfectly elastic supply:</b> When a change in price causes a complete change in the quantity supplied.<br>• <b>Unit PES:</b> When a change in price causes an equal percentage change in the quantity supplied."
+        },
+        {
+            ch: "Chapter 13: Market Economic System",
+            q: "Define Public Sector, State-Owned Enterprises (SOEs), Privatisation, Allocative Efficiency, Productive Efficiency, and Dynamic Efficiency.",
+            a: "• <b>Public sector:</b> The part of the economy controlled by the government.<br>• <b>State-owned enterprises (SOEs):</b> Organisations owned by the government which sell products.<br>• <b>Privatisation:</b> The sale of public sector assets to the private sector.<br>• <b>Allocative efficiency:</b> When resources are allocated to produce the right products in the right quantities.<br>• <b>Productively efficient:</b> When products are produced at the lowest possible cost and making full use of resources.<br>• <b>Dynamic efficiency:</b> Efficiency occurring over time as a result of investment and innovation."
+        },
+        {
+            ch: "Chapter 14: Market Failure",
+            q: "Define Market Failure, Free Rider, Third Parties, Social/Private/External Costs and Benefits.",
+            a: "• <b>Market failure:</b> Market forces resulting in an inefficient allocation of resources.<br>• <b>Free rider:</b> Someone who consumes a good or service without paying for it.<br>• <b>Third Parties:</b> Those not directly involved in producing or consuming a product.<br>• <b>Private costs/benefits:</b> Costs borne / benefits received by those directly consuming or producing a product.<br>• <b>External costs/benefits:</b> Costs imposed on / benefits enjoyed by those who are not involved in the consumption and production activities of others directly.<br>• <b>Social costs/benefits:</b> The total costs / total benefits to a society of an economic activity ($Social = Private + External$)."
+        },
+        {
+            ch: "Chapter 14: Market Failure Goods",
+            q: "Define Social Optimum Output, Merit Goods, Demerit Goods, Public Goods, Private Goods, Monopoly, and Price Fixing.",
+            a: "• <b>Social optimum output:</b> The level of output where social cost equals social benefits and society's welfare is maximised.<br>• <b>Merit goods:</b> Products which the government considers consumers do not fully appreciate how beneficial they are and so will be under-consumed if left to market forces. They generate positive externalities.<br>• <b>Demerit goods:</b> Products which the government considers consumers do not fully appreciate how harmful they are and so will be over-consumed if left to market forces. They generate negative externalities.<br>• <b>Public goods:</b> A product which is non-rival and non-excludable and hence needs to be financed by taxation.<br>• <b>Private good:</b> A product which is both rival and excludable.<br>• <b>Monopoly:</b> A single seller.<br>• <b>Price fixing:</b> When two or more firms agree to sell a product at the same price."
+        },
+        {
+            ch: "Chapter 15: Mixed Economic System",
+            q: "Define Rationing, Lottery, Nationalisation, Public Corporation, Cost-Benefit Analysis (CBA), and Multinational Companies (MNCs).",
+            a: "• <b>Rationing:</b> A limit on the amount that can be consumed.<br>• <b>Lottery:</b> The drawing of tickets to decide who will get the products.<br>• <b>Nationalisation:</b> Moving the ownership and control of an industry from the private sector to the government.<br>• <b>Public corporation:</b> A business organisation owned by the government which is designed to act in the public interest.<br>• <b>Cost benefit analysis (CBA):</b> A method of assessing investment projects which takes into account social costs and benefits.<br>• <b>Multinational companies (MNCs):</b> Companies which produce in more than one country."
+        },
+        {
+            ch: "Chapter 16: Money and Banking",
+            q: "Define Money, Commercial Banks, Liquidity, and Central Bank.",
+            a: "• <b>Money:</b> An item which is generally acceptable as a means of payment.<br>• <b>Commercial banks:</b> Banks which aim to make profit by providing a range of banking services to households and firms.<br>• <b>Liquidity:</b> Being able to turn an asset into cash quickly without a loss.<br>• <b>Central bank:</b> A government-owned bank which provides banking services to the government and commercial banks and operates monetary policy."
+        },
+        {
+            ch: "Chapter 17: Households",
+            q: "Define Disposable Income, Wealth, Rate of Interest, Consumption, Savings Ratio, APC, and APS.",
+            a: "• <b>Disposable income:</b> Income after income tax has been deducted and state benefits received.<br>• <b>Wealth:</b> A stock of assets including money held in bank accounts, shares in companies, government bonds, cars and property.<br>• <b>Rate of interest:</b> A charge for borrowing money and a payment for lending money.<br>• <b>Consumption:</b> Expenditure by households on consumer goods and services.<br>• <b>Savings ratio:</b> The proportion of household disposable income that is saved.<br>• <b>Average propensity to consume (APC):</b> Proportion of household disposable income that is spent.<br>• <b>Average propensity to save (APS):</b> Proportion of household disposable income that is saved.<br>• <b>Mortgage:</b> A loan to help buy a house."
+        },
+        {
+            ch: "Chapter 18: Workers",
+            q: "Define Earnings, Wage Rate, NMW, Wage Differential, Elasticity of Demand/Supply for Labour, Specialisation, and Division of Labour.",
+            a: "• <b>Earnings:</b> The total pay received by a worker.<br>• <b>Wage rate:</b> A payment which an employer contracts to pay a worker (per unit of time or unit of output).<br>• <b>National minimum wage (NMW):</b> A minimum rate of wage for an hour's work, fixed by the government for the whole economy.<br>• <b>Wage differential:</b> The difference in wages.<br>• <b>Elasticity of demand/supply for labour:</b> Responsiveness of demand/supply for labour to a change in wage rate.<br>• <b>Specialisation:</b> The concentration on particular products or tasks.<br>• <b>Division of labour:</b> Workers specialising in particular tasks.<br>• <b>Free market:</b> Prices for goods and services are self-regulated by buyers and sellers."
+        },
+        {
+            ch: "Chapter 18 & 20: Sectors & Growth",
+            q: "Define Primary, Secondary, Tertiary, and Quaternary sectors. Distinguish between Internal and External Growth.",
+            a: "• <b>Primary sector:</b> Extraction of natural resources (agriculture, fishing, forestry, mining).<br>• <b>Secondary sector:</b> Manufacturing and construction industries.<br>• <b>Tertiary sector:</b> Industries which provide services.<br>• <b>Quaternary sector:</b> Service industries that are knowledge-based.<br>• <b>Internal growth:</b> An increase in the size of a firm resulting from enlarging existing plants or opening new ones.<br>• <b>External growth:</b> An increase in the size of a firm resulting from a merger or taking over another firm."
+        },
+        {
+            ch: "Chapter 19: Trade Unions",
+            q: "Define Trade Unions, Collective Bargaining, Real Income, Industrial Action, and Strike.",
+            a: "• <b>Trade unions:</b> An association which represents the interests of a group of workers.<br>• <b>Collective bargaining:</b> Representatives of workers negotiating with employers' associations.<br>• <b>Real income:</b> Income adjusted for inflation.<br>• <b>Industrial action:</b> When workers disrupt production to put pressure on employers to agree to their demands.<br>• <b>Strike:</b> A group of workers stopping work to put pressure on an employer to agree to their demands."
+        },
+        {
+            ch: "Chapter 20 & 21: Firm Mergers & Finance",
+            q: "Define Industry, Horizontal Merger, Vertical Merger, Conglomerate Merger, Corporation Tax, and Investment.",
+            a: "• <b>Industry:</b> A group of firms producing the same products.<br>• <b>Horizontal merger:</b> The merger of firms producing the same product and at the same stage of production.<br>• <b>Vertical merger:</b> The merger of one firm with another firm that either provides an outlet for its products or supplies it with raw materials, components or the products it sells.<br>• <b>Conglomerate merger:</b> A merger between firms producing different products.<br>• <b>Corporation tax:</b> A tax on profits of a company.<br>• <b>Investment (Firms):</b> The purchase of productive assets by firms."
+        },
+        {
+            ch: "Chapter 22: Costs, Revenue and Market Structures",
+            q: "State the definitions and calculation formulas for Total Cost, ATC, Fixed Cost, AFC, Variable Cost, AVC, Long Run, Price, Total Revenue, and Supernormal Profit.",
+            a: "• <b>Total cost:</b> The total amount spent on factors of production used to produce a product.<br>• <b>Average total cost:</b> Total cost divided by output ($ATC = \\frac{TC}{Output}$).<br>• <b>Fixed cost:</b> Costs which do not change with output in the short run.<br>• <b>Average fixed cost:</b> Total fixed cost divided by output ($AFC = \\frac{TFC}{Output}$).<br>• <b>Variable costs:</b> Costs that change with output.<br>• <b>Average variable cost:</b> Total variable cost divided by output ($AVC = \\frac{TVC}{Output}$).<br>• <b>Long run:</b> The time period when all factors of production can be changed and all costs are variable.<br>• <b>Price:</b> The amount of money given to obtain a product.<br>• <b>Total revenue:</b> The total amount of money received from selling a product.<br>• <b>Supernormal profit:</b> Profit above that needed to keep a firm in the market in the long run."
+        },
+        {
+            ch: "Chapter 22 & 24: Monopolies & Government Role",
+            q: "Define Monopoly, Barrier to Entry/Exit, Scale of Production, Sunk Costs, Oligopoly, Local Government, Natural Monopoly, and Strategic Industries.",
+            a: "• <b>Monopoly:</b> A market with a single supplier.<br>• <b>Barrier to entry/exit:</b> Anything that makes it difficult for a firm to start producing / stop making a product.<br>• <b>Scale of production:</b> The size of production units and the methods of production used.<br>• <b>Sunk costs:</b> Costs that cannot be recovered if the firm leaves the industry.<br>• <b>Oligopoly:</b> Small number of large companies control the supply in a market.<br>• <b>Local government:</b> A government organisation with authority to administer a range of policies within an area.<br>• <b>Natural monopoly:</b> An industry where a single firm can produce at a lower cost than two or more firms because of significant economies of scale.<br>• <b>Strategic industries:</b> Industries important for the economic development and safety of the country."
+        },
+        {
+            ch: "Chapter 24 & 26: Macro Objectives & Budgets",
+            q: "Define Full Employment, Economically Active, Unemployment Rate, Price Stability, Inflation Rate, Balance of Payments, Balanced Budget, Budget, Budget Deficit, Budget Surplus, and National Debt.",
+            a: "• <b>Full employment:</b> The lowest level of unemployment possible.<br>• <b>Economically active:</b> Being a member of the labour force (both employed and unemployed).<br>• <b>Unemployment rate:</b> % of labour force who are willing and able to work but are without jobs.<br>• <b>Price stability:</b> The price level in the economy not changing significantly over time.<br>• <b>Inflation rate:</b> % rise in the price level of goods and services over time.<br>• <b>Balance of payments:</b> The country's economic transactions with other countries.<br>• <b>Balanced Budget:</b> Government income = government expenditure.<br>• <b>Budget:</b> Government income & government expenditure for a 1-year period.<br>• <b>Budget deficit:</b> Government expenditure is greater than its income for that year.<br>• <b>Budget surplus:</b> Government income is greater than its expenditure for that year.<br>• <b>National debt:</b> The total amount the government has borrowed over time."
+        },
+        {
+            ch: "Chapter 26 & 27: Macroeconomic Policies",
+            q: "Define Multiplier Effect, Circular Flow of Income, Automatic Stabilisers, Flat Taxes, Informal Economy, Expansionary/Contractionary Fiscal Policy, Monetary Policy, and Expansionary/Contractionary Monetary Policy.",
+            a: "• <b>Multiplier effect:</b> The final impact on aggregate demand being greater than the initial change.<br>• <b>Circular flow of income:</b> Model showing the flow of money in an economy.<br>• <b>Automatic stabilisers:</b> Forms of government expenditure and taxation that reduce fluctuations in economic activities without any change in government policy.<br>• <b>Flat taxes:</b> Taxes with a single rate.<br>• <b>Informal economy:</b> Part of the economy not regulated, protected or taxed by the government.<br>• <b>Expansionary fiscal policy:</b> Rise in government expenditure or cuts in taxation to increase aggregate demand.<br>• <b>Contractionary fiscal policy:</b> Cuts in government expenditure or rise in taxation to decrease aggregate demand.<br>• <b>Monetary policy:</b> Decisions on the money supply, rate of interest, and exchange rate taken to influence aggregate demand.<br>• <b>Expansionary monetary policy:</b> Increases in money supply and/or cuts in interest rates designed to increase aggregate demand.<br>• <b>Contractionary monetary policy:</b> Cuts in money supply and/or increases in interest rates designed to decrease aggregate demand."
+        },
+        {
+            ch: "Chapter 30: GDP & Employment Indicators",
+            q: "Define Nominal GDP, Real GDP, Subsistence Agriculture, Recession, IMF, Real GDP Per Capita, Employment, Unemployment, and Economically Inactive.",
+            a: "• <b>Nominal GDP:</b> GDP valued using current prices (no inflation consideration).<br>• <b>Real GDP:</b> GDP that has had the effect of inflation removed.<br>• <b>Subsistence agriculture:</b> Output of agricultural goods for farmers' personal use.<br>• <b>Recession:</b> A reduction in real GDP over a period of 6 months or more.<br>• <b>International Monetary Fund (IMF):</b> International organisation promoting cooperation and helping countries with balance of payments problems.<br>• <b>Real GDP per capita:</b> Average Real GDP per person ($Allows changes in population size to be reflected$).<br>• <b>Employment:</b> Being involved in a productive activity for which payment is received.<br>• <b>Unemployment:</b> Someone who is able and willing to work but cannot find a job.<br>• <b>Flexible labour force:</b> A labour force that adjusts quickly and smoothly to changes in market conditions.<br>• <b>Economically inactive:</b> Those who are not in the labour force."
+        },
+        {
+            ch: "Chapter 30 & 31: Unemployment types & Inflation",
+            q: "Define Seasonal, Regional, and Technological Unemployment. Define Inflation, Deflation, Disinflation, Cost-Push, Demand-Pull, CPI, Wage-Price Spiral, and Monetary Inflation.",
+            a: "• <b>Seasonal unemployment:</b> Caused by a fall in demand at particular times of the year.<br>• <b>Regional unemployment:</b> Caused by a decline in job opportunities in a particular area of the country.<br>• <b>Technological unemployment:</b> Capital replacing labour.<br>• <b>Inflation:</b> An increase in the price of a basket of goods and services representative of the economy as a whole.<br>• <b>Deflation:</b> Sustained fall in the prices of goods and services.<br>• <b>Disinflation:</b> A fall in the rate of inflation.<br>• <b>Cost push inflation:</b> An increase in prices caused by an increase in production costs.<br>• <b>Demand pull inflation:</b> Prices rise when aggregate demand outpaces aggregate supply.<br>• <b>Consumer prices index (CPI):</b> A measure of the weighted average of the prices of a representative basket of goods and services.<br>• <b>Wage-price spiral:</b> Wage rises leading to higher prices which, in turn, lead to further wage claims and price rises.<br>• <b>Monetary inflation:</b> Rises in the price level caused by excessive growth in the money supply."
+        },
+        {
+            ch: "Chapter 32 & 33: Living Standards & Poverty",
+            q: "Define HDI, GPI, Purchasing Power Parity, GII, HLEI, Gross National Happiness, Absolute Poverty, and Relative Poverty.",
+            a: "• <b>Human Development Index (HDI):</b> Living standards measure taking into account income, education and life expectancy.<br>• <b>Genuine Progress Indicator (GPI):</b> Measure taking into account income, leisure time, income distribution, and environmental standards.<br>• <b>Purchasing power parity:</b> An exchange rate based on the ratio of the price of a basket of products in different countries.<br>• <b>Gender Inequality Index (GII):</b> Measures reproductive health, empowerment, and labour market participation inequalities.<br>• <b>Happy Life Expectancy Index (HLEI):</b> Multiplies life expectancy by a happiness index.<br>• <b>Gross National Happiness:</b> Living standards metric spanning psychological well-being, education, income, and ecological diversity.<br>• <b>Absolute poverty:</b> A condition where income is too low to enable individuals to meet basic survival needs.<br>• <b>Relative poverty:</b> A condition where lifestyle/income are significantly below average standards of living in that specific economy."
+        },
+        {
+            ch: "Chapter 34, 35, 36 & 37: Development, Population & Protectionism",
+            q: "Define Population Pyramid, Dependency Ratio, Optimum Population, Economic Development, World Bank, Tariff, Globalisation, Quota, Embargo, and Exchange Control.",
+            a: "• <b>Population pyramid:</b> A diagram showing the age and gender structure of a country's population.<br>• <b>Dependency ratio:</b> The proportion of the population that has to be supported by the labour force.<br>• <b>Optimum population:</b> The size of population which maximises the country's output per head.<br>• <b>Economic development:</b> An improvement in economic welfare.<br>• <b>The World Bank:</b> International organisation providing long-term loans on favorable terms to promote development.<br>• <b>Tariff:</b> A tax on imports.<br>• <b>Globalisation:</b> Process by which the world is becoming increasingly interconnected through trade and links.<br>• <b>Quota:</b> A limit placed on imports or exports.<br>• <b>Embargo:</b> A complete ban on imports or exports.<br>• <b>Exchange control:</b> Government limits on foreign currency transactions."
+        },
+        {
+            ch: "Chapter 38 & 39: Global Finance & Trade Balances",
+            q: "Define Foreign Exchange Rate, Fixed Exchange Rate, Devaluation, Revaluation, Floating Exchange Rate, Appreciation, Depreciation, FDI, Hot Money Flows, Trade in Goods, and Trade in Goods Deficit.",
+            a: "• <b>Foreign exchange rate:</b> The price of one currency in terms of another currency or currencies.<br>• <b>Fixed exchange rate:</b> An exchange rate whose value is set at a particular level in terms of another currency.<br>• <b>Devaluation:</b> A fall in the value of a fixed exchange rate.<br>• <b>Revaluation:</b> A rise in the value of a fixed exchange rate.<br>• <b>Floating exchange rate:</b> An exchange rate determined purely by market forces.<br>• <b>Appreciation:</b> A rise in the value of a floating exchange rate.<br>• <b>Depreciation:</b> A fall in the value of a floating exchange rate.<br>• <b>Foreign direct investment (FDI):</b> Setting up production units or buying existing ones in another country.<br>• <b>Hot money flows:</b> Movement of money around the world to exploit differences in interest and exchange rates.<br>• <b>Trade in goods:</b> The value of exported goods and the value of imported goods.<br>• <b>Trade in goods deficit:</b> Occurs when the total value of imported goods exceeds the total value of exported goods."
+        }
+    ];
+
+    let currentIdx = 0;
+    let totalAttempts = 0;
+    let perfectScores = 0;
+    let accumulatedPoints = 0;
+
+    function loadCard() {
+        if (currentIdx >= flashcards.length) {
+            document.getElementById('flashcard').innerHTML = `
+                <div class="chapter-tag" style="background:#2e7d32;color:#fff;">👑 ARENA CONQUERED</div>
+                <div class="question">You finished all 39 chapters!</div>
+                <div class="hint" style="font-size:1.1rem;color:#fff;margin-top:10px;">
+                    Total Score: <b>${accumulatedPoints}</b> / ${flashcards.length * 10} points<br>
+                    Final Accuracy: <b>${Math.round((perfectScores / flashcards.length) * 100)}%</b>
+                </div>`;
+            document.getElementById('reveal-btn').style.display = 'none';
+            document.getElementById('score-btns').style.display = 'none';
+            return;
+        }
+        
+        document.getElementById('ch-tag').innerText = flashcards[currentIdx].ch;
+        document.getElementById('q-text').innerText = flashcards[currentIdx].q;
+        document.getElementById('a-text').innerHTML = flashcards[currentIdx].a;
+        
+        document.getElementById('a-text').style.display = 'none';
+        document.getElementById('hint-text').style.display = 'block';
+        document.getElementById('reveal-btn').style.display = 'block';
+        document.getElementById('score-btns').style.display = 'none';
+        
+        document.getElementById('current-card').innerText = currentIdx + 1;
+        document.getElementById('total-cards').innerText = flashcards.length;
+    }
+
+    function revealAnswer() {
+        if (document.getElementById('a-text').style.display === 'none') {
+            document.getElementById('a-text').style.display = 'block';
+            document.getElementById('hint-text').style.display = 'none';
+            document.getElementById('reveal-btn').style.display = 'none';
+            document.getElementById('score-btns').style.display = 'flex';
+        }
+    }
+
+    function addScore(pts) {
+        accumulatedPoints += pts;
+        totalAttempts++;
+        if (pts === 10) perfectScores++;
+        
+        let accuracy = Math.round((perfectScores / totalAttempts) * 100);
+        
+        document.getElementById('score').innerText = accumulatedPoints;
+        document.getElementById('accuracy').innerText = accuracy;
+        
+        currentIdx++;
+        loadCard();
+    }
+
+    // Launch Game Immediately
+    loadCard();
+</script>
+
+</body>
+</html>
